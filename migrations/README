@@ -1,0 +1,17 @@
+Al-Muhandis Database Migrations
+================================
+Managed by Flask-Migrate (Alembic).
+
+Commands:
+  flask db init       # Initialize migrations (first time only - already done)
+  flask db migrate    # Generate migration from model changes
+  flask db upgrade    # Apply pending migrations
+  flask db downgrade  # Roll back last migration
+  flask db history    # Show migration history
+  flask db current    # Show current migration
+
+First-time Setup:
+  flask create-db     # Create all tables directly (skips migrations)
+  flask seed          # Seed initial data
+
+For production, use migrations instead of create-db.

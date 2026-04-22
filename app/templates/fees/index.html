@@ -1,0 +1,148 @@
+{% extends "shared/base.html" %}
+{% block title %}الرسوم الدراسية{% endblock %}
+{% block page_title %}إدارة الرسوم الدراسية{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">الرسوم الدراسية</h1>
+    <p class="page-subtitle">متابعة وإدارة رسوم الطلاب والأقساط</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('fees.fee_types') }}" class="btn btn-outline-secondary">
+      <i class="bi bi-tags-fill me-1"></i>أنواع الرسوم
+    </a>
+    {% if current_user.has_permission('manage_fees') or (current_user.role and current_user.role.is_admin) %}
+    <a href="{{ url_for('fees.create') }}" class="btn btn-primary">
+      <i class="bi bi-plus-circle-fill me-2"></i>إضافة سجل رسوم
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Search -->
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="GET" class="d-flex gap-3 align-items-center">
+      <div class="flex-grow-1">
+        <input type="text" name="q" class="form-control"
+               placeholder="بحث باسم الطالب أو رقمه..." value="{{ search }}">
+      </div>
+      <button class="btn btn-primary"><i class="bi bi-search me-1"></i>بحث</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th>الطالب</th>
+          <th>نوع الرسم</th>
+          <th>المبلغ الإجمالي</th>
+          <th>الخصم</th>
+          <th>المدفوع</th>
+          <th>المتبقي</th>
+          <th>العام الدراسي</th>
+          <th>الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records.items %}
+        {% set paid = rec.total_paid %}
+        {% set remaining = rec.remaining %}
+        <tr>
+          <td>
+            <div class="fw-600">{{ rec.student.full_name }}</div>
+            <div style="font-size:11.5px;color:#9aabb8">{{ rec.student.student_id }}</div>
+          </td>
+          <td>{{ rec.fee_type.name }}</td>
+          <td class="fw-600">{{ '{:,.0f}'.format(rec.total_amount) }}</td>
+          <td class="text-danger">
+            {% if rec.discount %}{{ '{:,.0f}'.format(rec.discount) }}{% else %}—{% endif %}
+          </td>
+          <td class="text-success fw-600">{{ '{:,.0f}'.format(paid) }}</td>
+          <td>
+            <span class="badge-status {{ 'badge-paid' if remaining <= 0 else 'badge-overdue' }}">
+              {{ '{:,.0f}'.format(remaining) if remaining > 0 else 'مسدّد' }}
+            </span>
+          </td>
+          <td style="font-size:12.5px">{{ rec.academic_year.name if rec.academic_year }}</td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary"
+                    onclick="toggleInstallments({{ rec.id }})">
+              <i class="bi bi-list-ul me-1"></i>الأقساط
+            </button>
+          </td>
+        </tr>
+        <!-- Installments sub-row -->
+        <tr id="inst_{{ rec.id }}" style="display:none;background:#f8fbff">
+          <td colspan="8" class="p-0">
+            <div class="px-4 py-3">
+              <table class="table table-sm mb-0">
+                <thead>
+                  <tr>
+                    <th>القسط</th><th>المبلغ</th><th>الاستحقاق</th><th>تاريخ الدفع</th><th>الحالة</th><th>رقم الإيصال</th>
+                    {% if current_user.has_permission('record_payments') or (current_user.role and current_user.role.is_admin) %}
+                    <th>دفع</th>
+                    {% endif %}
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for inst in rec.installments %}
+                  <tr>
+                    <td>القسط {{ inst.installment_no }}</td>
+                    <td>{{ '{:,.0f}'.format(inst.amount) }}</td>
+                    <td>{{ inst.due_date.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ inst.paid_date.strftime('%Y-%m-%d') if inst.paid_date else '—' }}</td>
+                    <td>
+                      <span class="badge-status badge-{{ inst.status }}">
+                        {% if inst.status == 'paid' %}مدفوع
+                        {% elif inst.status == 'overdue' %}متأخر
+                        {% else %}معلق{% endif %}
+                      </span>
+                    </td>
+                    <td><code>{{ inst.receipt_no or '—' }}</code></td>
+                    {% if current_user.has_permission('record_payments') or (current_user.role and current_user.role.is_admin) %}
+                    <td>
+                      {% if inst.status != 'paid' %}
+                      <form method="POST" action="{{ url_for('fees.pay_installment', inst_id=inst.id) }}" class="d-inline">
+                        <button class="btn btn-sm btn-success" data-confirm="تسجيل دفع هذا القسط؟">
+                          <i class="bi bi-check-circle-fill"></i>
+                        </button>
+                      </form>
+                      {% else %}
+                      <span class="text-success"><i class="bi bi-check-circle-fill"></i></span>
+                      {% endif %}
+                    </td>
+                    {% endif %}
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-5">
+            <i class="bi bi-cash-coin" style="font-size:36px;opacity:.3;display:block;margin-bottom:8px"></i>
+            لا توجد سجلات رسوم
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleInstallments(id) {
+  const row = document.getElementById('inst_' + id);
+  row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
+}
+</script>
+{% endblock %}

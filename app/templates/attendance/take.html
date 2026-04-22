@@ -1,0 +1,134 @@
+{% extends "shared/base.html" %}
+{% block title %}تسجيل الحضور{% endblock %}
+{% block page_title %}تسجيل الحضور{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">
+      {{ section.grade.name }} — شعبة {{ section.name }}
+    </h1>
+    <p class="page-subtitle">تاريخ الحضور: {{ att_date.strftime('%Y-%m-%d') }}</p>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <input type="date" id="datePicker" class="form-control" style="width:auto"
+           value="{{ att_date.isoformat() }}"
+           onchange="window.location.href='{{ url_for('attendance.take', section_id=section.id) }}?date='+this.value">
+    <a href="{{ url_for('attendance.index') }}" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-right me-1"></i>رجوع
+    </a>
+  </div>
+</div>
+
+<form method="POST">
+  <div class="card">
+    <div class="card-header d-flex align-items-center gap-3">
+      <i class="bi bi-calendar-check-fill text-accent"></i>
+      كشف الحضور ({{ students|length }} طالب)
+
+      <!-- Quick select buttons -->
+      <div class="d-flex gap-2 ms-auto">
+        <button type="button" class="btn btn-sm btn-outline-success"
+                onclick="markAll('present')">
+          <i class="bi bi-check-all me-1"></i>الكل حاضر
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger"
+                onclick="markAll('absent')">
+          <i class="bi bi-x-circle me-1"></i>الكل غائب
+        </button>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="table table-hover">
+        <thead>
+          <tr>
+            <th style="width:50px">#</th>
+            <th>رقم الطالب</th>
+            <th>الاسم</th>
+            <th>حاضر</th>
+            <th>غائب</th>
+            <th>متأخر</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+          {% set current = existing.get(student.id) %}
+          <tr>
+            <td class="text-muted">{{ loop.index }}</td>
+            <td><code>{{ student.student_id }}</code></td>
+            <td class="fw-600">{{ student.full_name }}</td>
+            <td>
+              <div class="form-check">
+                <input type="radio" class="form-check-input att-radio-{{ loop.index }}"
+                       name="status_{{ student.id }}" value="present"
+                       {{ 'checked' if not current or current.status == 'present' }}>
+              </div>
+            </td>
+            <td>
+              <div class="form-check">
+                <input type="radio" class="form-check-input att-radio-{{ loop.index }}"
+                       name="status_{{ student.id }}" value="absent"
+                       {{ 'checked' if current and current.status == 'absent' }}>
+              </div>
+            </td>
+            <td>
+              <div class="form-check">
+                <input type="radio" class="form-check-input att-radio-{{ loop.index }}"
+                       name="status_{{ student.id }}" value="late"
+                       {{ 'checked' if current and current.status == 'late' }}>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-4">
+              لا يوجد طلاب في هذه الشعبة
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer d-flex justify-content-between">
+      <div class="text-muted" style="font-size:13px">
+        <span id="presentCount" class="text-success fw-600">0</span> حاضر ·
+        <span id="absentCount"  class="text-danger fw-600">0</span> غائب ·
+        <span id="lateCount"    class="text-warning fw-600">0</span> متأخر
+      </div>
+      <button type="submit" class="btn btn-primary px-5">
+        <i class="bi bi-save-fill me-2"></i>حفظ الحضور
+      </button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function markAll(status) {
+  document.querySelectorAll(`input[type=radio][value=${status}]`).forEach(r => r.checked = true);
+  updateCounts();
+}
+
+function updateCounts() {
+  const rows = document.querySelectorAll('tbody tr');
+  let p=0, a=0, l=0;
+  rows.forEach(row => {
+    const checked = row.querySelector('input[type=radio]:checked');
+    if (checked) {
+      if (checked.value === 'present') p++;
+      else if (checked.value === 'absent') a++;
+      else l++;
+    }
+  });
+  document.getElementById('presentCount').textContent = p;
+  document.getElementById('absentCount').textContent  = a;
+  document.getElementById('lateCount').textContent    = l;
+}
+
+document.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', updateCounts));
+updateCounts();
+</script>
+{% endblock %}

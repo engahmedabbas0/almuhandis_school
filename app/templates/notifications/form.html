@@ -1,0 +1,59 @@
+{% extends "shared/base.html" %}
+{% block title %}إشعار جديد{% endblock %}
+{% block page_title %}إشعار جديد{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">إرسال إشعار</h1></div>
+  <a href="{{ url_for('notifications.index') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-right me-1"></i>رجوع
+  </a>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-megaphone-fill text-accent"></i>بيانات الإشعار</div>
+      <div class="card-body">
+        <form method="POST">
+          <div class="mb-3">
+            <label class="form-label">العنوان <span class="text-danger">*</span></label>
+            <input type="text" name="title" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">النص <span class="text-danger">*</span></label>
+            <textarea name="body" class="form-control" rows="5" required></textarea>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">النوع</label>
+              <select name="ntype" class="form-select">
+                <option value="announcement">إعلان عام</option>
+                <option value="absence">غياب</option>
+                <option value="payment">رسوم</option>
+                <option value="grade">درجات</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">الجمهور المستهدف</label>
+              <select name="target_role" class="form-select">
+                <option value="">الكل</option>
+                <option value="teacher">المعلمون</option>
+                <option value="accountant">المحاسبون</option>
+                <option value="hr">الموارد البشرية</option>
+                <option value="reception">الاستقبال</option>
+              </select>
+            </div>
+          </div>
+          <div class="mt-4 d-flex gap-3">
+            <button type="submit" class="btn btn-primary px-5">
+              <i class="bi bi-send-fill me-2"></i>إرسال الإشعار
+            </button>
+            <a href="{{ url_for('notifications.index') }}" class="btn btn-outline-secondary px-4">إلغاء</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

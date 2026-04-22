@@ -1,0 +1,95 @@
+{% extends "shared/base.html" %}
+{% block title %}المواد الدراسية{% endblock %}
+{% block page_title %}إدارة المواد الدراسية{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-title">المواد الدراسية</h1></div>
+  <a href="{{ url_for('sections.index') }}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-right me-1"></i>رجوع
+  </a>
+</div>
+
+<div class="row g-4">
+  <!-- Add form -->
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-plus-circle-fill text-accent"></i>إضافة مادة</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('sections.create_subject') }}">
+          <div class="mb-3">
+            <label class="form-label">اسم المادة <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control" required
+                   placeholder="مثال: الرياضيات، اللغة العربية...">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">الرمز <span class="text-danger">*</span></label>
+            <input type="text" name="code" class="form-control" required
+                   placeholder="مثال: MATH, ARB, SCI"
+                   style="text-transform:uppercase">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">الوصف</label>
+            <textarea name="description" class="form-control" rows="2"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-plus-circle-fill me-2"></i>إضافة
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subjects list -->
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-book-fill text-accent"></i>
+        المواد المسجّلة ({{ subjects|length }})
+      </div>
+      <div class="table-wrapper">
+        <table class="table table-hover">
+          <thead>
+            <tr><th>الرمز</th><th>الاسم</th><th>الوصف</th><th>الإجراءات</th></tr>
+          </thead>
+          <tbody>
+            {% for s in subjects %}
+            <tr>
+              <td>
+                <span class="badge" style="background:#e8f4fd;color:#1a3a5c;
+                      font-weight:700;font-size:12px;letter-spacing:.5px">
+                  {{ s.code }}
+                </span>
+              </td>
+              <td class="fw-600">{{ s.name }}</td>
+              <td class="text-muted" style="font-size:13px">{{ s.description or '—' }}</td>
+              <td>
+                <div class="d-flex gap-1">
+                  <a href="{{ url_for('sections.edit_subject', sub_id=s.id) }}"
+                     class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                  <form method="POST"
+                        action="{{ url_for('sections.delete_subject', sub_id=s.id) }}"
+                        class="d-inline">
+                    <button class="btn btn-sm btn-outline-danger"
+                            data-confirm="حذف مادة '{{ s.name }}'؟">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" class="text-center text-muted py-5">
+                <i class="bi bi-book" style="font-size:36px;opacity:.3;display:block;margin-bottom:8px"></i>
+                لا توجد مواد — أضف مادة من الجانب
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

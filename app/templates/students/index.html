@@ -1,0 +1,162 @@
+{% extends "shared/base.html" %}
+{% block title %}الطلاب{% endblock %}
+{% block page_title %}إدارة الطلاب{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">الطلاب</h1>
+    <p class="page-subtitle">إجمالي {{ students.total }} طالب</p>
+  </div>
+  {% if current_user.has_permission('add_student') or (current_user.role and current_user.role.is_admin) %}
+  <a href="{{ url_for('students.create') }}" class="btn btn-primary">
+    <i class="bi bi-person-plus-fill me-2"></i>إضافة طالب
+  </a>
+  {% endif %}
+  <a href="{{ url_for('students.export_excel', status='active') }}"
+     class="btn btn-outline-success">
+    <i class="bi bi-file-earmark-excel-fill me-1"></i>تصدير Excel
+  </a>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="GET" class="d-flex gap-3 flex-wrap align-items-center">
+      <div style="flex:1;min-width:200px">
+        <input type="text" name="q" class="form-control"
+               placeholder="بحث بالاسم أو رقم الطالب..."
+               value="{{ search }}">
+      </div>
+      <div>
+        <select name="status" class="form-select">
+          <option value="">جميع الحالات</option>
+          <option value="active"      {{ 'selected' if status=='active' }}>فعّال</option>
+          <option value="transferred" {{ 'selected' if status=='transferred' }}>منقول</option>
+          <option value="withdrawn"   {{ 'selected' if status=='withdrawn' }}>مسحوب</option>
+          <option value="graduated"   {{ 'selected' if status=='graduated' }}>متخرج</option>
+        </select>
+      </div>
+      <button class="btn btn-primary"><i class="bi bi-search me-1"></i>بحث</button>
+      {% if search or status %}
+      <a href="{{ url_for('students.index') }}" class="btn btn-outline-secondary">مسح</a>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrapper">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th>رقم الطالب</th>
+          <th>الاسم الكامل</th>
+          <th>الجنس</th>
+          <th>الصف / الشعبة</th>
+          <th>ولي الأمر</th>
+          <th>الحالة</th>
+          <th>تاريخ التسجيل</th>
+          <th>الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students.items %}
+        <tr>
+          <td><code class="text-primary-custom fw-600">{{ s.student_id }}</code></td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              {% if s.photo %}
+              <img src="{{ url_for('static', filename=s.photo) }}"
+                   style="width:32px;height:32px;border-radius:8px;object-fit:cover">
+              {% else %}
+              <div style="width:32px;height:32px;border-radius:8px;background:#1a3a5c;
+                          display:flex;align-items:center;justify-content:center;
+                          color:#fff;font-weight:700;font-size:13px">
+                {{ s.full_name[0] }}
+              </div>
+              {% endif %}
+              <span class="fw-600">{{ s.full_name }}</span>
+            </div>
+          </td>
+          <td>{{ 'ذكر' if s.gender == 'male' else 'أنثى' }}</td>
+          <td>
+            {% if s.section %}
+              <span class="badge" style="background:#e8f4fd;color:#1a3a5c;font-weight:600">
+                {{ s.section.grade.name }} / {{ s.section.name }}
+              </span>
+            {% else %}<span class="text-muted">—</span>{% endif %}
+          </td>
+          <td>
+            <div style="font-size:13px">{{ s.guardian_name or '—' }}</div>
+            <div style="font-size:11.5px;color:#9aabb8">{{ s.guardian_phone or '' }}</div>
+          </td>
+          <td>
+            <span class="badge-status
+              {{ 'badge-active' if s.status == 'active' else
+                 'badge-inactive' if s.status == 'withdrawn' else
+                 'badge-pending' }}">
+              {% if s.status == 'active' %}فعّال
+              {% elif s.status == 'transferred' %}منقول
+              {% elif s.status == 'withdrawn' %}مسحوب
+              {% else %}متخرج{% endif %}
+            </span>
+          </td>
+          <td style="font-size:12.5px;color:#6b7a8d">
+            {{ s.enrollment_date.strftime('%Y-%m-%d') if s.enrollment_date }}
+          </td>
+          <td>
+            <div class="d-flex gap-1">
+              <a href="{{ url_for('students.view', student_id=s.id) }}"
+                 class="btn btn-sm btn-outline-primary" title="عرض">
+                <i class="bi bi-eye"></i>
+              </a>
+              {% if current_user.has_permission('edit_student') or (current_user.role and current_user.role.is_admin) %}
+              <a href="{{ url_for('students.edit', student_id=s.id) }}"
+                 class="btn btn-sm btn-outline-secondary" title="تعديل">
+                <i class="bi bi-pencil"></i>
+              </a>
+              {% endif %}
+              {% if current_user.has_permission('delete_student') or (current_user.role and current_user.role.is_admin) %}
+              <form method="POST" action="{{ url_for('students.delete', student_id=s.id) }}" class="d-inline">
+                <button class="btn btn-sm btn-outline-danger" title="حذف"
+                        data-confirm="هل تريد حذف الطالب {{ s.full_name }}؟">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-5">
+            <i class="bi bi-people" style="font-size:36px;opacity:.3;display:block;margin-bottom:8px"></i>
+            لا يوجد طلاب
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if students.pages > 1 %}
+  <div class="card-footer d-flex justify-content-between align-items-center">
+    <small class="text-muted">عرض {{ students.items|length }} من {{ students.total }}</small>
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% for p in students.iter_pages() %}
+          {% if p %}
+          <li class="page-item {{ 'active' if p == students.page }}">
+            <a class="page-link" href="{{ url_for('students.index', page=p, q=search, status=status) }}">{{ p }}</a>
+          </li>
+          {% else %}
+          <li class="page-item disabled"><span class="page-link">…</span></li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
